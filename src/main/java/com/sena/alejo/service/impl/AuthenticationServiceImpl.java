@@ -1,0 +1,76 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+
+package com.sena.alejo.service.impl;
+
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.sena.alejo.dto.Login;
+import com.sena.alejo.dto.Register;
+import com.sena.alejo.entity.Authorities;
+import com.sena.alejo.entity.Role;
+import com.sena.alejo.entity.User;
+import com.sena.alejo.exception.ResourceAlreadyExistsException;
+import com.sena.alejo.repository.RoleRepository;
+import com.sena.alejo.repository.UserRepository;
+import com.sena.alejo.service.AuthenticationService;
+
+/**
+ *
+ */
+@Service
+public class AuthenticationServiceImpl implements AuthenticationService {
+    private final UserRepository repository;
+    private final PasswordEncoder encoder;
+    private final AuthenticationManager authenticationManager;
+    private final RoleRepository roleRepository;
+
+    public AuthenticationServiceImpl(UserRepository repository, PasswordEncoder encoder,
+            AuthenticationManager authenticationManager, RoleRepository roleRepository) {
+        this.repository = repository;
+        this.encoder = encoder;
+        this.authenticationManager = authenticationManager;
+        this.roleRepository = roleRepository;
+
+    }
+
+    @Override
+    public void login(Login login) {
+        String username = login.getUsername();
+        String password = login.getPassword();
+        Authentication authentication = new UsernamePasswordAuthenticationToken(username, password);
+        authentication = authenticationManager.authenticate(authentication);
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+    }
+
+    @Transactional
+    @Override
+    public void register(Register register) {
+        String username = register.getUsername();
+        String password = register.getPassword();
+        if (repository.existsByUsername(username)) {
+            throw new ResourceAlreadyExistsException("");
+        } else {
+            User user = new User();
+            Role role = new Role();
+            role.setAuthorities(Authorities.ASSOCIATE);
+            roleRepository.persist(role);
+            user.setPassword(encoder.encode(password));
+            user.setRoleId(role.getRoleId());
+            user.setUsername(username);
+            repository.persist(user);
+        }
+
+    }
+
+}
+

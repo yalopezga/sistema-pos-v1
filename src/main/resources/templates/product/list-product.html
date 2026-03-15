@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="https://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link th:href="@{https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css}" rel="stylesheet">
+
+    <title>Lista de Productos</title>
+
+</head>
+
+<body class="sb-nav-fixed">
+    <div th:replace="layout/header :: header"></div>
+
+    <div class="container-fluid px-4">
+        <h1 class="mt-4">Lista de Productos</h1>
+        <ol class="breadcrumb mb-4">
+            <li class="breadcrumb-item">
+                <a th:href="@{/}">Panel de Control</a>
+            </li>
+            <li class="breadcrumb-item active">Lista de Productos</li>
+        </ol>
+
+        <!-- Mostrar el mensaje de éxito si está presente -->
+        <div th:if="${message != null}" class="alert alert-success shadow-sm">
+            <span th:text="${message}"></span>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <i class="fas fa-table me-1"></i>
+                Lista de Productos
+            </div>
+            <div class="card-body">
+                <!-- Table start -->
+                <table class="table table-striped table-bordered" id="datatablesSimple">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Precio</th>
+                            <th>Stock</th>
+                            <th>Descripción</th>
+                            <th>Categoría</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Check if the products list is empty -->
+                        <tr th:if="${products.isEmpty()}">
+                            <td colspan="6" class="text-center">No hay productos disponibles</td>
+                        </tr>
+                        <!-- Iterate through the list of products -->
+                        <tr th:each="product : ${products}">
+                            <td th:text="${product.name}"></td>
+                            <td th:text="${#numbers.formatDecimal(product.price, 1, 'POINT', 2, 'COMMA')}"></td>
+                            <td th:text="${product.stock}"></td>
+                            <td th:text="${product.description}"></td>
+                            <td th:text="${product.categoryId}"></td>
+                            <!-- Assuming categoryName is available in the ProductDTO -->
+                            <td>
+                                <!-- Action buttons (edit/delete) -->
+                                <div class="btn-group" role="group">
+                                    <a th:href="@{/product/edit/}+${product.productId}"
+                                    sec:authorize="hasAuthority('UPDATE')"
+                                        class="btn btn-warning btn-sm me-1">
+                                        <i class="fas fa-edit"></i> Editar
+                                    </a>
+                                    <a th:href="@{/product/delete/}+${product.productId}" class="btn btn-danger btn-sm"
+                                        sec:authorize="hasAuthority('DELETE')"
+                                        onclick="return confirm('¿Estás seguro de que quieres eliminar este producto?');">
+                                        <i class="fas fa-trash-alt"></i> Eliminar
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <!-- Table end -->
+
+                <!-- Pagination start -->
+                <nav th:if="${products.totalPages > 1}">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" th:classappend="${products.first ? 'disabled' : ''}">
+                            <a class="page-link"
+                                th:href="@{${pageRenderUtils.url}(pages=${products.number - 1})}">&laquo;</a>
+                        </li>
+
+                        <li class="page-item" th:each="pageNumber : ${pageRenderUtils.pages}"
+                            th:classappend="${pageNumber.current ? 'active' : ''}">
+                            <a class="page-link" th:href="@{${pageRenderUtils.url}(pages=${pageNumber.number - 1})}"
+                                th:text="${pageNumber.number}"></a>
+                        </li>
+
+                        <li class="page-item" th:classappend="${products.last ? 'disabled' : ''}">
+                            <a class="page-link"
+                                th:href="@{${pageRenderUtils.url}(pages=${products.number + 1})}">&raquo;</a>
+                        </li>
+                    </ul>
+                </nav>
+                <!-- Pagination end -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script th:src="@{https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js}"></script>
+    <!-- Optional: Include FontAwesome for icons -->
+    <script th:src="@{https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/js/all.min.js}"></script>
+    <!-- DataTables JS -->
+    <script th:src="@{https://cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js}"></script>
+    <script th:src="@{https://cdn.datatables.net/1.13.1/js/dataTables.bootstrap5.min.js}"></script>
+    <script>
+        $(document).ready(function () {
+            $('#datatablesSimple').DataTable({
+                "paging": true,
+                "searching": true,
+                "ordering": true,
+                "info": true
+            });
+        });
+    </script>
+</body>
+
+
+</html>
